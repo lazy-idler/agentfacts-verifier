@@ -1,0 +1,27 @@
+{
+  "brand": "Harbor Concierge",
+  "networks": [
+    {
+      "name": "harbor_concierge",
+      "front_man": "concierge_front",
+      "hocon": "./harbor_concierge.network.json",
+      "description": "Answers schedule and accessibility questions using grounded tools."
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://peer-transit.example"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": []
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "direct_byok": true
+  }
+}

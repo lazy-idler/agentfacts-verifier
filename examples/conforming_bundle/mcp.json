@@ -1,0 +1,21 @@
+{
+  "endpoint": "https://lazy-idler.github.io/agentfacts-verifier/mcp",
+  "authentication": {
+    "required": false
+  },
+  "tools": [
+    {
+      "name": "list_departures",
+      "description": "Read published ferry departure times for a given date.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "date": { "type": "string" }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    }
+  ]
+}

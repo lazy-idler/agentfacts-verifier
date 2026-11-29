@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.0.0",
+  "issuer": "lazy-idler/agentfacts-verifier",
+  "generated_at": "2026-11-29T07:25:50Z",
+  "count": 2,
+  "entries": [
+    {
+      "bundle_name": "docs",
+      "id": "did:web:lazy-idler.github.io:agentfacts-verifier",
+      "agent_name": "urn:agent:lazy-idler:agentfacts-verifier",
+      "label": "AgentFacts & OAW Trust Verifier",
+      "version": "0.1.0",
+      "endpoints": {
+        "static": [
+          "https://lazy-idler.github.io/agentfacts-verifier/agentfacts_verifier.network.json"
+        ]
+      },
+      "score": 100,
+      "grade": "A",
+      "passed": true,
+      "digests": {
+        "agentfacts.json": "sha256-7848e540968153eef341f252624731ad7ee928666a3a8cd337291eea0cf39a8f",
+        "agent-manifest.json": "sha256-31138c4a45c0729bd4ee0492d5072761180e7bce17ffb954663919261ad1bb31",
+        "network.json": "sha256-0feedc39f24b2f377f133cfd749fd6b6d05d7a7eaeb0182b47b6cf4cc30ce1a8",
+        "links.json": "sha256-eea1781a2d50a7cc2c6aab61bf40b71bfbb7fd3285f2355ab4ed37d0b1fb27a9",
+        "mcp.json": "sha256-07d88cc7b2885d679751e3b75784da87036a27b3a23ac9ecded87c539b317f44"
+      },
+      "integrity": {
+        "algorithm": "sha256-canonical-json",
+        "digest": "sha256-68fad58e3baa7c0fc0da4503ca26f8dcabe331b93797a8fd17530d0888475175"
+      }
+    },
+    {
+      "bundle_name": "conforming_bundle",
+      "id": "did:web:lazy-idler.github.io:agentfacts-verifier:examples:conforming",
+      "agent_name": "urn:agent:openweb:harbor-concierge",
+      "label": "Harbor Concierge",
+      "version": "1.2.0",
+      "endpoints": {
+        "static": [
+          "https://lazy-idler.github.io/agentfacts-verifier/harbor_concierge.network.json"
+        ]
+      },
+      "score": 100,
+      "grade": "A",
+      "passed": true,
+      "digests": {
+        "agentfacts.json": "sha256-2fc7f77c28a2c912d6d916cd05c0d2ddf1a578f20b4fc1d50206732a65e68120",
+        "agent-manifest.json": "sha256-326d257d7ca302ab5678f19b9f69f93862441e70b3ec9df79ccb5b37248bfc2a",
+        "network.json": "sha256-591458afa3627f936e78293688ed96c26b45a60af3bf241529b59570d2055b81",
+        "links.json": "sha256-4e515a75978cf3e68eb4c733ae5194c4260bd27e50f91e1d287d81fbb5656c2d",
+        "mcp.json": "sha256-3433927acf1e0a76f21175e7a3a3322667f4ed0863febf1b722ea90c1c680183"
+      },
+      "integrity": {
+        "algorithm": "sha256-canonical-json",
+        "digest": "sha256-97dc265167bca9970ec6f0fedd821f645d8be098464ba5dcf28a922d666ed557"
+      }
+    }
+  ],
+  "registry_integrity": {
+    "algorithm": "sha256-canonical-json",
+    "digest": "sha256-2487f919802391b5fafb0b6e0573d90db6201fafe13abb6627a05374ed3ae131"
+  }
+}

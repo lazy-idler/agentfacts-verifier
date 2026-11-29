@@ -1,0 +1,22 @@
+{
+  "brand": "Drifted Demo",
+  "networks": [
+    {
+      "name": "drifted_demo",
+      "front_man": "front_router",
+      "hocon": "./drifted_demo.network.json"
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://insecure-router.example/v1"
+  },
+  "allowed_peers": [
+    "https://approved-partner.example"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [
+      "https://blocked-vendor.example"
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "id": "did:web:lazy-idler.github.io:agentfacts-verifier:examples:conforming",
+  "agent_name": "urn:agent:openweb:harbor-concierge",
+  "label": "Harbor Concierge",
+  "description": "Portable multi-agent visitor concierge with grounded read-only MCP schedule search.",
+  "version": "1.2.0",
+  "documentationUrl": "https://lazy-idler.github.io/agentfacts-verifier/",
+  "jurisdiction": "KR",
+  "provider": {
+    "name": "Open Agentic Web Demo",
+    "url": "https://lazy-idler.github.io/agentfacts-verifier/",
+    "did": "did:web:lazy-idler.github.io"
+  },
+  "endpoints": {
+    "static": [
+      "https://lazy-idler.github.io/agentfacts-verifier/harbor_concierge.network.json"
+    ]
+  },
+  "capabilities": {
+    "modalities": ["text", "json"],
+    "streaming": true,
+    "batch": false,
+    "authentication": {
+      "methods": ["none", "byok"]
+    }
+  },
+  "skills": [
+    {
+      "id": "schedule-lookup",
+      "description": "Searches published departure windows and accessibility flags.",
+      "inputModes": ["text"],
+      "outputModes": ["text", "json"],
+      "supportedLanguages": ["en", "ko"],
+      "latencyBudgetMs": 1200,
+      "maxTokens": 2048
+    }
+  ],
+  "certification": {
+    "level": "self-attested",
+    "issuer": "lazy-idler/agentfacts-verifier",
+    "issuanceDate": "2026-11-01T00:00:00Z",
+    "expirationDate": "2027-11-01T00:00:00Z"
+  },
+  "telemetry": {
+    "enabled": true,
+    "retention": "7d",
+    "sampling": 0.25,
+    "metrics": {
+      "latency_p95_ms": 420,
+      "error_rate": 0.002,
+      "availability": "99.9%"
+    }
+  }
+}

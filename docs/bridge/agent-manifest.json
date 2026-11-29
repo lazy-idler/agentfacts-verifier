@@ -1,0 +1,19 @@
+{
+  "brand": "AgentFacts & OAW Trust Verifier Bridge",
+  "networks": [
+    {
+      "name": "agentfacts_verifier",
+      "front_man": "trust_concierge",
+      "hocon": "../agentfacts_verifier.network.json"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "../site-actions.js",
+    "agentTools": [
+      "get_verifier_capabilities",
+      "audit_bundle_json",
+      "verify_registry_json"
+    ]
+  }
+}

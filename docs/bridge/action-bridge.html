@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>AgentFacts Verifier Action Bridge</title>
+  </head>
+  <body>
+    <script type="module">
+      import {
+        auditBundle,
+        verifyRegistryDigests,
+        RULE_CATALOG,
+      } from "../verifier-core.js";
+
+      window.addEventListener("message", async (event) => {
+        const msg = event.data;
+        if (!msg || typeof msg !== "object" || msg.type !== "oaw-action-call") return;
+        const { requestId, action, args } = msg;
+        try {
+          let result;
+          if (action === "get_verifier_capabilities") {
+            result = { ok: true, rules: RULE_CATALOG };
+          } else if (action === "audit_bundle_json") {
+            result = { ok: true, report: await auditBundle(args || {}) };
+          } else if (action === "verify_registry_json") {
+            result = { ok: true, verification: await verifyRegistryDigests(args?.registry) };
+          } else {
+            result = { ok: false, reason: `Unknown read-only action: ${action}` };
+          }
+          event.source?.postMessage(
+            { type: "oaw-action-result", requestId, status: "succeeded", result },
+            event.origin === "null" ? "*" : event.origin
+          );
+        } catch (err) {
+          event.source?.postMessage(
+            { type: "oaw-action-result", requestId, status: "failed", error: String(err) },
+            event.origin === "null" ? "*" : event.origin
+          );
+        }
+      });
+    </script>
+  </body>
+</html>

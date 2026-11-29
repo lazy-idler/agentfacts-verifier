@@ -1,0 +1,58 @@
+{
+  "id": "did:web:lazy-idler.github.io:agentfacts-verifier",
+  "agent_name": "urn:agent:lazy-idler:agentfacts-verifier",
+  "label": "AgentFacts & OAW Trust Verifier",
+  "description": "Cross-spec validator, shadow-egress drift auditor, and signed static registry compiler for MIT NANDA AgentFacts, Open Agentic Web MVP 0.3, and MCP manifests.",
+  "version": "0.1.0",
+  "documentationUrl": "https://github.com/lazy-idler/agentfacts-verifier",
+  "jurisdiction": "KR",
+  "provider": {
+    "name": "lazy-idler Open Source",
+    "url": "https://lazy-idler.github.io/agentfacts-verifier/",
+    "did": "did:web:lazy-idler.github.io"
+  },
+  "endpoints": {
+    "static": [
+      "https://lazy-idler.github.io/agentfacts-verifier/agentfacts_verifier.network.json"
+    ]
+  },
+  "capabilities": {
+    "modalities": ["text", "json"],
+    "streaming": false,
+    "batch": true,
+    "authentication": {
+      "methods": ["none", "byok"]
+    }
+  },
+  "skills": [
+    {
+      "id": "audit-agent-bundle",
+      "description": "Validates MIT NANDA AgentFacts, Open Agentic Web MVP 0.3 manifests/graphs, and MCP manifests for cross-spec drift and security hygiene.",
+      "inputModes": ["text", "json"],
+      "outputModes": ["json", "text"],
+      "supportedLanguages": ["en"],
+      "latencyBudgetMs": 500,
+      "maxTokens": 4096
+    },
+    {
+      "id": "verify-registry-integrity",
+      "description": "Verifies canonical JSON SHA-256 digests and cryptographic signatures on static agent registries.",
+      "inputModes": ["json"],
+      "outputModes": ["json"],
+      "supportedLanguages": ["en"],
+      "latencyBudgetMs": 300,
+      "maxTokens": 2048
+    }
+  ],
+  "certification": {
+    "level": "self-attested",
+    "issuer": "lazy-idler/agentfacts-verifier",
+    "issuanceDate": "2026-11-29T00:00:00Z",
+    "expirationDate": "2027-11-29T00:00:00Z"
+  },
+  "telemetry": {
+    "enabled": false,
+    "retention": "0d",
+    "sampling": 0.0
+  }
+}

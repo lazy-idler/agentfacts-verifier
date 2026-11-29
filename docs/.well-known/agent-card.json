@@ -1,0 +1,32 @@
+{
+  "name": "AgentFacts & OAW Trust Verifier",
+  "description": "Cross-spec trust auditor for MIT NANDA AgentFacts, Open Agentic Web MVP 0.3, and MCP manifests.",
+  "url": "https://lazy-idler.github.io/agentfacts-verifier/",
+  "version": "0.1.0",
+  "provider": {
+    "organization": "lazy-idler Open Source",
+    "url": "https://github.com/lazy-idler/agentfacts-verifier"
+  },
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  },
+  "defaultInputModes": ["text/plain", "application/json"],
+  "defaultOutputModes": ["application/json", "text/plain"],
+  "skills": [
+    {
+      "id": "audit-agent-bundle",
+      "name": "Audit Agent Bundle",
+      "description": "Validates AgentFacts, OAW MVP 0.3 manifests/networks, and MCP tool hygiene.",
+      "inputModes": ["application/json"],
+      "outputModes": ["application/json"]
+    },
+    {
+      "id": "verify-registry-integrity",
+      "name": "Verify Registry Integrity",
+      "description": "Verifies SHA-256 and ECDSA P-256 signatures on static agent registries.",
+      "inputModes": ["application/json"],
+      "outputModes": ["application/json"]
+    }
+  ]
+}

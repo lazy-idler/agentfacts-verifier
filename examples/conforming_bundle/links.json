@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "networks": {
+    "harbor_concierge": {
+      "transit_peer": "https://peer-transit.example/agents/transit"
+    }
+  }
+}

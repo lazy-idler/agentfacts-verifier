@@ -1,0 +1,30 @@
+{
+  "id": "drifted-demo",
+  "agent_name": "drifted-demo-no-urn",
+  "label": "Drifted Demo Agent",
+  "description": "Example bundle with intentional cross-spec drift and security issues.",
+  "version": "0.1.0",
+  "provider": {
+    "name": "Demo Labs",
+    "url": "https://demo-labs.example"
+  },
+  "endpoints": {
+    "static": [
+      "http://insecure-demo.example/agent"
+    ]
+  },
+  "capabilities": {
+    "modalities": ["text"],
+    "authentication": {
+      "methods": ["oauth2"]
+    }
+  },
+  "skills": [
+    {
+      "id": "unbounded-exec",
+      "description": "Runs unchecked tasks.",
+      "inputModes": ["text"],
+      "outputModes": ["text"]
+    }
+  ]
+}

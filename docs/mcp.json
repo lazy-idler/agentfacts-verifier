@@ -1,0 +1,51 @@
+{
+  "endpoint": "https://lazy-idler.github.io/agentfacts-verifier/mcp.json",
+  "authentication": {
+    "required": false
+  },
+  "tools": [
+    {
+      "name": "get_verifier_capabilities",
+      "description": "Return supported rule families across MIT NANDA AgentFacts, Open Agentic Web MVP 0.3, and MCP.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "audit_bundle_json",
+      "description": "Run deterministic 5-layer cross-spec trust audit over provided agent bundle JSON objects.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "bundle_name": { "type": "string" },
+          "agentfacts": { "type": "object" },
+          "manifest": { "type": "object" },
+          "network": { "type": "object" },
+          "links": { "type": "object" },
+          "mcp": { "type": "object" }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "verify_registry_json",
+      "description": "Verify canonical SHA-256 digests in a compiled static registry-directory.json object.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "registry": { "type": "object" }
+        },
+        "required": ["registry"]
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    }
+  ]
+}

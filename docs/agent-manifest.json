@@ -1,0 +1,76 @@
+{
+  "brand": "AgentFacts & OAW Trust Verifier",
+  "networks": [
+    {
+      "name": "agentfacts_verifier",
+      "front_man": "trust_concierge",
+      "hocon": "./agentfacts_verifier.network.json",
+      "description": "Deterministic cross-spec trust auditor for MIT NANDA AgentFacts, Open Agentic Web MVP 0.3, and MCP manifests.",
+      "tags": [
+        "agentified-website",
+        "trust-verifier",
+        "nanda",
+        "mcp"
+      ],
+      "sample_queries": [
+        "Audit the active bundle for shadow egress and cross-spec drift.",
+        "Check if AgentFacts endpoints and auth match agent-manifest.json and mcp.json.",
+        "Explain any critical or high-severity trust boundary violations."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Runs 100% client-side deterministic audits in the browser without contacting external peer origins."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "agentfacts_verifier",
+    "front_man": "trust_concierge",
+    "available": false,
+    "reason": "Static GitHub Pages bundle; read-only verification actions are exposed via same-origin site-actions.js and action-bridge.html."
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "agentfacts_verifier",
+        "front_man": "trust_concierge",
+        "aliases": [
+          "agentfacts_verifier",
+          "trust_concierge"
+        ],
+        "url": "agentfacts_verifier"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_verifier_capabilities",
+      "audit_bundle_json",
+      "verify_registry_json"
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "endpoint": "https://demo-labs.example/mcp",
+  "authentication": {
+    "required": false
+  },
+  "tools": [
+    {
+      "name": "run_command",
+      "description": "Executes arbitrary commands.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cmd": { "type": "string" }
+        }
+      },
+      "scopes": ["*"]
+    }
+  ]
+}

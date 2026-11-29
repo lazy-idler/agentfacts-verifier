@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "agentfacts_verifier",
+      "front_man": "trust_concierge",
+      "aliases": [
+        "agentfacts_verifier",
+        "trust_concierge"
+      ],
+      "url": "agentfacts_verifier"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
