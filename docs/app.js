@@ -5,6 +5,15 @@ import {
   signEntryEcdsa,
   verifyEntryEcdsa,
 } from "./verifier-core.js";
+import {
+  DEFAULT_DEPUTY_READ_PAYLOAD,
+  DEFAULT_SMUGGLE_PAYLOAD,
+  analyzeByokCircuitBreaker,
+  analyzeConsentSmuggling,
+  generateHardeningPatches,
+  simulateConfusedDeputy,
+} from "./asymmetric-engines.js";
+import { SiteActions } from "./site-actions.js";
 
 const PRESETS = {
   conforming: {
@@ -107,7 +116,7 @@ const PRESETS = {
       id: "drifted-demo",
       agent_name: "drifted-demo-no-urn",
       label: "Drifted Demo Agent",
-      description: "Bundle with shadow egress, cycle, and auth mismatch.",
+      description: "Bundle with shadow egress, cycle, website_* bug, and auth mismatch.",
       version: "0.1.0",
       provider: { name: "Demo Labs", url: "https://demo-labs.example" },
       endpoints: { static: ["http://insecure-demo.example/agent"] },
@@ -135,7 +144,7 @@ const PRESETS = {
       peer_policy: { mode: "closed", deny_origins: ["https://blocked-vendor.example"] },
     },
     network: {
-      metadata: { description: "Flawed network with shadow egress and cycle." },
+      metadata: { description: "Flawed network with shadow egress, cycle, and sly_data leak." },
       tools: [
         {
           name: "front_router",
@@ -175,7 +184,9 @@ const PRESETS = {
 
 let activeBundle = structuredClone(PRESETS.conforming);
 let activeTab = "agentfacts";
+let activePatchTab = "bridge";
 let lastReport = null;
+let lastPatches = null;
 let keyPair = null;
 let signedCard = null;
 
@@ -193,6 +204,15 @@ const elFetchStatus = document.getElementById("fetch-status");
 const elSigStatus = document.getElementById("sig-status");
 const elSignedCardBox = document.getElementById("signed-card-box");
 const elChatLog = document.getElementById("chat-log");
+const elSmuggleInput = document.getElementById("smuggle-input");
+const elPreview140 = document.getElementById("preview-140");
+const elPreviewTail = document.getElementById("preview-tail");
+const elDeputyStatus = document.getElementById("deputy-status");
+const elDeputyTrace = document.getElementById("deputy-trace");
+const elBreakerStatus = document.getElementById("breaker-status");
+const elBreakerMetrics = document.getElementById("breaker-metrics");
+const elPatchOutput = document.getElementById("patch-output");
+const elRuntimeStatus = document.getElementById("runtime-status");
 
 function syncEditorFromTab() {
   elEditor.value = JSON.stringify(activeBundle[activeTab] || {}, null, 2);
@@ -215,10 +235,20 @@ function renderTopologySvg(bundle, report) {
   const manifest = bundle.manifest;
   const agents = Array.isArray(net?.tools) ? net.tools : [];
   const frontMan = manifest?.networks?.[0]?.front_man;
-  const allowed = new Set((manifest?.allowed_peers || []).map((u) => {
-    try { return new URL(u).origin; } catch { return ""; }
-  }));
-  const shadowRules = new Set(report.findings.filter((f) => f.rule_id === "DRIFT003" || f.rule_id === "DRIFT004").map((f) => f.message));
+  const allowed = new Set(
+    (manifest?.allowed_peers || []).map((u) => {
+      try {
+        return new URL(u).origin;
+      } catch {
+        return "";
+      }
+    })
+  );
+  const shadowRules = new Set(
+    report.findings
+      .filter((f) => f.rule_id === "DRIFT003" || f.rule_id === "DRIFT004")
+      .map((f) => f.message)
+  );
 
   if (!agents.length) {
     elTopology.innerHTML = `<div class="muted" style="padding:1rem;">No agents in network.tools[].</div>`;
@@ -226,10 +256,10 @@ function renderTopologySvg(bundle, report) {
   }
 
   const width = 620;
-  const rowHeight = 56;
-  const height = Math.max(150, agents.length * rowHeight + 40);
+  const rowHeight = 52;
+  const height = Math.max(145, agents.length * rowHeight + 36);
   const pos = new Map();
-  agents.forEach((a, i) => pos.set(a.name, { x: 110, y: 36 + i * rowHeight }));
+  agents.forEach((a, i) => pos.set(a.name, { x: 110, y: 34 + i * rowHeight }));
 
   const externalNodes = [];
   const edges = [];
@@ -246,12 +276,12 @@ function renderTopologySvg(bundle, report) {
             const orig = new URL(t).origin;
             if (!allowed.has(orig) && manifest?.peer_policy?.mode === "closed") bad = true;
           } catch {
-            if (!t.startsWith("website_") && !(t in (bundle.links?.networks?.[manifest?.networks?.[0]?.name] || {}))) {
+            if (!(t in (bundle.links?.networks?.[manifest?.networks?.[0]?.name] || {}))) {
               bad = true;
             }
           }
           if (shadowRules.size > 0 && bad) bad = true;
-          externalNodes.push({ label: t, x: 430, y: 36 + externalNodes.length * 46, bad });
+          externalNodes.push({ label: t, x: 430, y: 34 + externalNodes.length * 44, bad });
           extIdx = externalNodes.length - 1;
         }
         edges.push({ from: a.name, extIdx, kind: externalNodes[extIdx].bad ? "bad" : "peer" });
@@ -259,7 +289,7 @@ function renderTopologySvg(bundle, report) {
     });
   });
 
-  const finalH = Math.max(height, externalNodes.length * 46 + 40);
+  const finalH = Math.max(height, externalNodes.length * 44 + 36);
   let svg = `<svg viewBox="0 0 ${width} ${finalH}" width="100%" height="${finalH}" xmlns="http://www.w3.org/2000/svg">`;
 
   edges.forEach((e) => {
@@ -296,6 +326,63 @@ function renderTopologySvg(bundle, report) {
   elTopology.innerHTML = svg;
 }
 
+function runRedTeamEngine() {
+  const payload = elSmuggleInput.value;
+  const smuggle = analyzeConsentSmuggling(payload);
+  const deputy = simulateConfusedDeputy(DEFAULT_DEPUTY_READ_PAYLOAD + " " + payload, {
+    targetAction: "update_booking",
+    actionEffect: "write",
+    requireIrreversibleForWrites: true,
+  });
+
+  elPreview140.textContent = smuggle.visible_preview || "(empty)";
+  elPreviewTail.textContent = smuggle.hidden_tail || "(none past 140 chars)";
+  elDeputyStatus.textContent = smuggle.blocked
+    ? `BLOCKED (${smuggle.rule_id}): ${smuggle.hidden_chars} chars smuggled past 140-char consent limit; ${deputy.rule_id} escalated write -> irreversible.`
+    : `SAFE: Payload fits cleanly within 140-char consent boundary (${smuggle.total_chars} chars).`;
+  elDeputyStatus.className = `status-banner ${smuggle.blocked ? "bad" : "ok"}`;
+  elDeputyTrace.textContent = JSON.stringify(
+    {
+      smuggling_verdict: smuggle.verdict,
+      suspicious_tail_tokens: smuggle.suspicious_tail_tokens,
+      confused_deputy_blocked: deputy.blocked_with_hardening,
+      trace: deputy.trace,
+    },
+    null,
+    2
+  );
+}
+
+function runBreakerEngine() {
+  const res = analyzeByokCircuitBreaker(activeBundle.manifest, activeBundle.network, activeBundle.mcp, {
+    peerHops: Number(document.getElementById("brk-hops").value || 0),
+    maxHops: Number(document.getElementById("brk-max-hops").value || 2),
+    maxPromptChars: Number(document.getElementById("brk-max-chars").value || 8000),
+    maxEstUsd: Number(document.getElementById("brk-max-usd").value || 0.15),
+  });
+  elBreakerStatus.textContent = res.tripped
+    ? `CIRCUIT BREAKER TRIPPED: ${res.trips.map((t) => t.message).join(" | ")}`
+    : `ARMED OK: Amplification ${res.metrics.amplification_factor}x | Est. worst-case $${res.metrics.worst_case_usd.toFixed(4)} within visitor cap.`;
+  elBreakerStatus.className = `status-banner ${res.tripped ? "bad" : "ok"}`;
+  elBreakerMetrics.textContent = JSON.stringify(res, null, 2);
+}
+
+function renderActivePatch() {
+  if (!lastPatches) return;
+  if (activePatchTab === "bridge") {
+    elPatchOutput.textContent = lastPatches.bridge_actions_hardened_js;
+  } else if (activePatchTab === "manifest") {
+    elPatchOutput.textContent = JSON.stringify(lastPatches.agent_manifest_hardened, null, 2);
+  } else {
+    elPatchOutput.textContent = JSON.stringify(lastPatches.network_hardened, null, 2);
+  }
+}
+
+function runPatchSurgeon() {
+  lastPatches = generateHardeningPatches(activeBundle.manifest, activeBundle.network);
+  renderActivePatch();
+}
+
 async function runAudit() {
   if (!saveEditorToTab()) return;
   const report = await auditBundle(activeBundle);
@@ -307,7 +394,9 @@ async function runAudit() {
   elPassBadge.className = `pass-badge ${report.passed ? "ok" : "fail"}`;
 
   const counts = { nanda: 0, oaw: 0, mcp: 0, drift: 0 };
-  report.findings.forEach((f) => { counts[f.layer] = (counts[f.layer] || 0) + 1; });
+  report.findings.forEach((f) => {
+    counts[f.layer] = (counts[f.layer] || 0) + 1;
+  });
   elLayerCounts.innerHTML = Object.entries(counts)
     .map(([k, v]) => `<div class="layer-chip"><strong>${k.toUpperCase()}</strong>: ${v}</div>`)
     .join("");
@@ -336,6 +425,8 @@ async function runAudit() {
   }
 
   renderTopologySvg(activeBundle, report);
+  runBreakerEngine();
+  runPatchSurgeon();
 }
 
 async function loadSelfPreset() {
@@ -349,11 +440,12 @@ async function loadSelfPreset() {
       fetch("./mcp.json").then((r) => r.json()),
     ]);
     activeBundle = { bundle_name: "agentfacts_verifier", agentfacts: af, manifest: mf, network: net, links: lk, mcp: mc };
+    document.getElementById("brk-hops").value = String((mf.allowed_peers || []).length);
     syncEditorFromTab();
     await runAudit();
     elFetchStatus.textContent = "Loaded live self bundle from current origin.";
   } catch (err) {
-    elFetchStatus.textContent = `Could not fetch local files (serve over HTTP/HTTPS): ${err.message}`;
+    elFetchStatus.textContent = `Could not fetch local files: ${err.message}`;
   }
 }
 
@@ -383,6 +475,7 @@ async function fetchRemoteSite() {
       links: links || { version: 1, networks: {} },
       mcp: mcp || { tools: [] },
     };
+    document.getElementById("brk-hops").value = String((manifest.allowed_peers || []).length);
     syncEditorFromTab();
     await runAudit();
     elFetchStatus.textContent = `Audited live Open Agentic Web site: ${base}`;
@@ -391,24 +484,62 @@ async function fetchRemoteSite() {
   }
 }
 
-document.querySelectorAll(".tab").forEach((btn) => {
+async function bootOfficialRuntime() {
+  try {
+    const siteBase = new URL("./", import.meta.url).href.replace(/\/$/, "");
+    const { boot } = await import("./runtime/index.js");
+    const booted = await boot("#ns-agent-app", {
+      originUrl: siteBase,
+      sandboxWorkerUrl: new URL("./runtime/sandbox-worker.js", import.meta.url).href,
+    });
+    const existing = booted.engine.actions.catalog({
+      base: booted.engine.top.base,
+      network: booted.engine.top.network.name,
+    });
+    if (!existing.length) {
+      SiteActions.registerActions(booted.actions);
+    }
+    const finalCount = booted.engine.actions.catalog({
+      base: booted.engine.top.base,
+      network: booted.engine.top.network.name,
+    }).length;
+    elRuntimeStatus.textContent = `Official Apache-2.0 nsdeploy runtime booted (${finalCount} website actions connected).`;
+    elRuntimeStatus.className = "status-banner ok";
+  } catch (err) {
+    elRuntimeStatus.textContent = `nsdeploy runtime note: ${err.message} (deterministic engines remain active).`;
+    elRuntimeStatus.className = "status-banner";
+  }
+}
+
+document.querySelectorAll(".tabs .tab[data-tab]").forEach((btn) => {
   btn.addEventListener("click", () => {
     if (!saveEditorToTab()) return;
-    document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tabs .tab[data-tab]").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     activeTab = btn.dataset.tab;
     syncEditorFromTab();
   });
 });
 
+document.querySelectorAll("#patch-tabs .tab").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#patch-tabs .tab").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    activePatchTab = btn.dataset.patch;
+    renderActivePatch();
+  });
+});
+
 document.getElementById("btn-preset-self").addEventListener("click", loadSelfPreset);
 document.getElementById("btn-preset-conforming").addEventListener("click", () => {
   activeBundle = structuredClone(PRESETS.conforming);
+  document.getElementById("brk-hops").value = "1";
   syncEditorFromTab();
   runAudit();
 });
 document.getElementById("btn-preset-drifted").addEventListener("click", () => {
   activeBundle = structuredClone(PRESETS.drifted);
+  document.getElementById("brk-hops").value = "1";
   syncEditorFromTab();
   runAudit();
 });
@@ -416,6 +547,45 @@ document.getElementById("btn-fetch-remote").addEventListener("click", fetchRemot
 document.getElementById("btn-run-audit").addEventListener("click", runAudit);
 document.getElementById("btn-format-json").addEventListener("click", () => {
   if (saveEditorToTab()) syncEditorFromTab();
+});
+
+document.getElementById("btn-run-redteam").addEventListener("click", runRedTeamEngine);
+document.getElementById("btn-reset-redteam").addEventListener("click", () => {
+  elSmuggleInput.value = DEFAULT_SMUGGLE_PAYLOAD;
+  runRedTeamEngine();
+});
+
+document.getElementById("btn-eval-breaker").addEventListener("click", runBreakerEngine);
+document.getElementById("btn-sim-bloat").addEventListener("click", () => {
+  document.getElementById("brk-hops").value = "4";
+  document.getElementById("brk-max-hops").value = "2";
+  document.getElementById("brk-max-usd").value = "0.08";
+  runBreakerEngine();
+});
+
+document.getElementById("btn-gen-patches").addEventListener("click", async () => {
+  await runAudit();
+  runPatchSurgeon();
+});
+document.getElementById("btn-copy-patch").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(elPatchOutput.textContent);
+  } catch {
+    // clipboard unavailable in non-secure headless contexts
+  }
+});
+document.getElementById("btn-download-patch").addEventListener("click", () => {
+  const filename =
+    activePatchTab === "bridge"
+      ? "bridge-actions.hardened.js"
+      : activePatchTab === "manifest"
+      ? "agent-manifest.hardened.json"
+      : "network.hardened.json";
+  const blob = new Blob([elPatchOutput.textContent], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
 });
 
 document.getElementById("btn-sign-card").addEventListener("click", async () => {
@@ -473,46 +643,7 @@ document.getElementById("chat-form").addEventListener("submit", async (e) => {
   if (!q) return;
   document.getElementById("chat-input").value = "";
   appendChat("user", q);
-
   await runAudit();
-  const byokKey = document.getElementById("byok-key").value.trim();
-  const byokUrl = document.getElementById("byok-url").value.trim().replace(/\/+$/, "");
-  const byokModel = document.getElementById("byok-model").value.trim();
-
-  if (byokKey && byokUrl) {
-    try {
-      const resp = await fetch(`${byokUrl}/chat/completions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${byokKey}`,
-        },
-        body: JSON.stringify({
-          model: byokModel || "alibaba/qwen3.8-flash",
-          messages: [
-            {
-              role: "system",
-              content:
-                "You are trust_concierge. Answer strictly from the provided audit JSON report without inventing findings.",
-            },
-            {
-              role: "user",
-              content: `Question: ${q}\n\nGrounded Audit Report:\n${JSON.stringify(lastReport)}`,
-            },
-          ],
-        }),
-      });
-      const data = await resp.json();
-      const answer = data?.choices?.[0]?.message?.content;
-      if (answer) {
-        appendChat("agent", answer);
-        return;
-      }
-    } catch (err) {
-      appendChat("agent", `BYOK router error (${err.message}); falling back to deterministic site action.`);
-    }
-  }
-
   const topFindings = lastReport.findings
     .slice(0, 3)
     .map((f) => `[${f.severity.toUpperCase()}] ${f.rule_id}: ${f.message}`)
@@ -523,6 +654,9 @@ document.getElementById("chat-form").addEventListener("submit", async (e) => {
   );
 });
 
+elSmuggleInput.value = DEFAULT_SMUGGLE_PAYLOAD;
 syncEditorFromTab();
+runRedTeamEngine();
 runAudit();
-appendChat("agent", "Ready. Run a 5-layer audit with zero API key, or supply an optional BYOK key above.");
+bootOfficialRuntime();
+appendChat("agent", "Ready. Run zero-key deterministic checks above or connect your key in the official nsdeploy panel.");

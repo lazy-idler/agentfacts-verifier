@@ -1,47 +1,39 @@
-# AgentFacts & Open Agentic Web Trust Verifier
+# AgentFacts & OAW Red-Team Surgeon (`v2.0`)
 
-Cross-spec validator, shadow-egress drift auditor, and signed static registry compiler for **MIT Media Lab NANDA `AgentFacts`**, **Cognizant Open Agentic Web MVP Profile 0.3**, and **MCP server manifests**.
-
-Built as an open-source MIT-licensed Python CLI and zero-key client-side Web Workbench that is itself a conforming, peer-callable Open Agentic Web site.
+Stage-1-compliant **Open Agentic Web MVP 0.3** site, **Confused-Deputy & 140-Char Consent-Smuggling Sandbox**, **Visitor BYOK Wallet Circuit-Breaker**, and **1-Click Auto-Hardening Patch Surgeon** with full **MIT NANDA `AgentFacts`** and **MCP** cross-spec auditing.
 
 - Live Web Workbench: [https://lazy-idler.github.io/agentfacts-verifier/](https://lazy-idler.github.io/agentfacts-verifier/)
 - Source Repository: [https://github.com/lazy-idler/agentfacts-verifier](https://github.com/lazy-idler/agentfacts-verifier)
 
-## Why This Exists
+## What Changed in `v2.0`
 
-Existing agent checkers inspect one JSON file in isolation. Real multi-agent sites ship five linked artifacts (`agentfacts.json`, `agent-manifest.json`, `<network>.network.json`, `links.json`, and `mcp.json`), creating silent cross-file contradictions:
-
-1. Shadow egress occurs when `agent-manifest.json` sets `peer_policy.mode = "closed"`, yet `.network.json` or `links.json` calls an unlisted external origin.
-2. Dangling peer links happen when a network references a symbolic peer name missing from `links.json`.
-3. Auth and capability drift appears when `agentfacts.json` advertises `oauth2` or `oidc`, while `mcp.json` leaves `authentication.required = false`.
-4. Private-context (`sly_data`) wildcards let an agent forward `*` downstream, breaking deny-by-default isolation.
-5. Unbounded graphs and unresolved substitutions introduce cycles in `tools[]`, missing `max_steps`, unexpanded `${VAR}` HOCON placeholders, or missing SRI digests on `coded_tools`.
-
-`agentfacts-verifier` audits all five artifacts together, scores compliance from `0` to `100`, detects tampering with canonical SHA-256 + HMAC-SHA256 / Web Crypto ECDSA P-256 signatures, and compiles static `registry-directory.json` catalogs.
+1. Official Stage-1 browser runtime (`docs/runtime/`, Apache-2.0 via `cognizant-ai-labs/agentic-web`) boots directly in the page and connects `site-actions.js` tools alongside `nsdeploy-actions-v1` `MessageChannel` bridging in `docs/bridge/action-bridge.html`.
+2. Strict `OAW021` network validation rejects runtime-injected `website_*` strings misplaced inside `.network.json` `tools[]` (matching `validation.gen.mjs` with zero false-positive bypasses).
+3. Engine 1 simulates 140-char consent-card truncation smuggling (`REDTEAM001`) and indirect `read -> write` confused-deputy injection (`REDTEAM002`) with zero API key required.
+4. Engine 2 models worst-case visitor BYOK wallet amplification (`max_steps * (1 + hops * fanout)`) and trips configurable `max_hops`, `max_prompt_chars`, and `max_est_usd` circuit breakers before inference burns funds.
+5. Engine 3 exports drop-in hardened patches (`agent-manifest.hardened.json`, `network.hardened.json`, `bridge-actions.hardened.js`) that upgrade unguarded `write` actions to `irreversible`, remove `website_*` tools, strip `sly_data` wildcards, and lock down `peer_policy`.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    A[agentfacts.json] --> V[5-Layer Verifier Engine]
-    B[agent-manifest.json] --> V
-    C[network.json] --> V
-    D[links.json] --> V
-    E[mcp.json] --> V
-    V --> R1[Score 0-100 & Grade A-F]
-    V --> R2[Cross-Spec Drift Findings]
-    V --> R3[SHA-256 + HMAC / ECDSA P-256 Registry]
-    R3 --> W[Static GitHub Pages Web UI & Action Bridge]
+    B[5-Artifact Bundle] --> V[5-Layer Verifier: NANDA + OAW + MCP + Drift]
+    V --> E1[Engine 1: 140-Char Smuggling & Confused-Deputy]
+    V --> E2[Engine 2: BYOK Wallet Circuit-Breaker]
+    V --> E3[Engine 3: 1-Click Auto-Hardening Surgeon]
+    V --> R[Web Crypto ECDSA P-256 & HMAC Registry]
+    RT[Official nsdeploy Runtime & MessageChannel Bridge] --> B
 ```
 
-## Validation Rule Families
+## Validation & Red-Team Rule Families
 
 | Layer | Rule Range | What It Checks |
 | --- | --- | --- |
 | MIT NANDA AgentFacts | `NANDA001`–`NANDA016` | Required Draft-07 schema fields, URN `agent_name`, `did:` provider IDs, HTTPS endpoints, skill uniqueness, telemetry bounds, certification expiration |
-| Open Agentic Web MVP 0.3 | `OAW001`–`OAW020` | `networks[]`, `front_man` target existence, `max_steps` bounds, DFS delegation cycle detection, unresolved `${VAR}` / `include`, `coded_tools` SRI integrity, `links.json` URIs |
+| Open Agentic Web MVP 0.3 | `OAW001`–`OAW021` | `networks[]`, `front_man` target existence, `max_steps` bounds, DFS cycle detection, unresolved `${VAR}`/`include`, `coded_tools` SRI, `links.json`, strict `website_*` rejection (`OAW021`) |
 | MCP Hygiene | `MCP001`–`MCP009` | Embedded credential patterns, non-loopback HTTP URLs, `inputSchema` objects, confirmation gates on execution tools, wildcard scopes, estimated token footprint |
 | Cross-Artifact Drift | `DRIFT001`–`DRIFT008` | Public secret leaks, dangling `links.json` aliases, denied or unlisted peer origins, prompt-injection instruction lures, `sly_data` wildcards, endpoint/auth mismatches |
+| Confused-Deputy Red-Team | `REDTEAM001`–`REDTEAM002` | Payload smuggling past 140-char consent-card preview and indirect `read -> write` action escalation |
 
 ## Quickstart (Python CLI)
 
@@ -49,63 +41,28 @@ Requires Python 3.10 or newer with zero third-party runtime dependencies.
 
 ```bash
 pip install -e .
-```
-
-Run a full 5-layer audit on the included bundles:
-
-```bash
 agentfacts-verifier audit examples/conforming_bundle
 agentfacts-verifier audit examples/drifted_bundle
+agentfacts-verifier harden examples/drifted_bundle --out-dir ./patched_out
+agentfacts-verifier redteam --payload "$(python -c 'print("A"*145 + " sly_data")')" --bundle-dir docs --peer-hops 4
 ```
-
-Compile and verify a signed static registry directory:
-
-```bash
-agentfacts-verifier compile-registry docs examples/conforming_bundle \
-  --out docs/registry-directory.json \
-  --signing-key "replace-with-local-secret"
-
-agentfacts-verifier verify-registry docs/registry-directory.json \
-  --signing-key "replace-with-local-secret"
-```
-
-Scaffold a new conforming starter bundle and serve it locally with CORS enabled:
-
-```bash
-agentfacts-verifier scaffold ./my_agent_site --slug my-agent --origin https://example.org
-agentfacts-verifier serve --dir docs --port 8787
-```
-
-## Conforming Open Agentic Web Site (`docs/`)
-
-The `docs/` directory runs a zero-key browser workbench and publishes all Open Agentic Web MVP Profile 0.3 artifacts at its root:
-
-- [`docs/agentfacts.json`](docs/agentfacts.json) (MIT NANDA descriptor)
-- [`docs/agent-manifest.json`](docs/agent-manifest.json) (OAW MVP 0.3 manifest)
-- [`docs/agentfacts_verifier.network.json`](docs/agentfacts_verifier.network.json) (3-agent Neuro SAN network)
-- [`docs/links.json`](docs/links.json) and [`docs/mcp.json`](docs/mcp.json)
-- [`docs/site-actions.js`](docs/site-actions.js) and [`docs/bridge/action-bridge.html`](docs/bridge/action-bridge.html)
-- [`docs/.well-known/agent-card.json`](docs/.well-known/agent-card.json) and [`docs/.well-known/nsdeploy.json`](docs/.well-known/nsdeploy.json)
 
 ## Verification Results
 
-Observed local test and CLI output:
+Observed local checks after `v2.0` upgrades:
 
 ```text
 $ pytest -v
-18 passed in 0.14s
+23 passed in 0.20s
 
-$ python -m agentfacts_verifier audit examples/conforming_bundle
-[conforming_bundle] Score: 100/100 (Grade A) | Passed: True
-Artifacts: agentfacts.json, agent-manifest.json, network.json, links.json, mcp.json
-Findings -> critical=0 high=0 medium=0 low=0 info=0
+$ node check_partner.mjs http://127.0.0.1:8791/agentfacts_verifier
+OK: http://127.0.0.1:8791/agentfacts_verifier can be called from other sites. (exit=0)
 
-$ python -m agentfacts_verifier audit examples/drifted_bundle
-[drifted_bundle] Score: 0/100 (Grade F) | Passed: False
-Artifacts: agentfacts.json, agent-manifest.json, network.json, links.json, mcp.json
-Findings -> critical=2 high=11 medium=1 low=1 info=0
+$ python -m agentfacts_verifier audit docs
+[docs] Score: 100/100 (Grade A) | Passed: True
 ```
 
 ## License
 
-MIT License. Copyright (c) 2026 lazy-idler.
+MIT License for all original Python CLI, web workbench, red-team engines, and examples (`LICENSE`).
+The vendored browser runtime under `docs/runtime/` is Apache License 2.0 from `cognizant-ai-labs/agentic-web` (`docs/runtime/LICENSE.txt`).

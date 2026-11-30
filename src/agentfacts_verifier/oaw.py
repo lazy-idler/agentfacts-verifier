@@ -363,6 +363,21 @@ def validate_oaw_network(
             )
 
         sub_tools = agent.get("tools") or []
+        for t in sub_tools:
+            if isinstance(t, str) and t.startswith("website_"):
+                findings.append(
+                    Finding(
+                        rule_id="OAW021",
+                        layer="oaw",
+                        severity=Severity.CRITICAL,
+                        message=(
+                            f"Agent '{aname}' references runtime-injected tool '{t}' directly in tools[]; "
+                            "official validation.gen.mjs rejects website_* inside network tools[]."
+                        ),
+                        path=f"{apath}.tools",
+                        remediation=f"Remove '{t}' from tools[] and declare '{t.removeprefix('website_')}' in agent-manifest.json actions.agentTools.",
+                    )
+                )
         internal_edges[aname] = [t for t in sub_tools if isinstance(t, str)]
 
     if expected_front_man and expected_front_man not in seen_names:

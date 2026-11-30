@@ -61,7 +61,7 @@ def _extract_network_external_refs(
             if isinstance(item, str):
                 if is_valid_uri(item, require_http_or_https=True):
                     url_refs.append((aname, item))
-                elif item not in internal_names and not item.startswith("website_"):
+                elif item not in internal_names:
                     symbolic_refs.append((aname, item))
             elif isinstance(item, dict) and isinstance(item.get("url"), str):
                 url_refs.append((aname, item["url"]))
@@ -137,6 +137,9 @@ def _audit_cross_artifact_drift(
                     link_bindings = only_val
 
         for aname, sym in symbolic_refs:
+            if sym.startswith("website_"):
+                # Handled deterministically as OAW021 by validate_oaw_network
+                continue
             if sym not in link_bindings:
                 findings.append(
                     Finding(

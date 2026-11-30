@@ -1,10 +1,10 @@
-# Devpost Submission Draft — Open Agentic Web Challenge
+# Devpost Submission Draft — Open Agentic Web Challenge (`v2.0`)
 
 ## Project Name
-AgentFacts & OAW Trust Verifier
+AgentFacts & OAW Red-Team Surgeon
 
 ## Tagline (Elevator Pitch)
-Catch shadow egress, dangling links, and auth drift across MIT NANDA AgentFacts, Open Agentic Web MVP 0.3, and MCP manifests in your browser or CI.
+Stage-1 compliant Open Agentic Web runtime paired with a 140-char consent-smuggling sandbox, BYOK wallet circuit-breaker, and 1-click hardening patch surgeon.
 
 ## Live Website URL
 https://lazy-idler.github.io/agentfacts-verifier/
@@ -16,42 +16,42 @@ https://github.com/lazy-idler/agentfacts-verifier
 https://lazy-idler.github.io/agentfacts-verifier/agentfacts_verifier.network.json
 
 ## Inspiration
-Multi-agent websites on the Open Agentic Web combine separate metadata contracts: an MIT NANDA `agentfacts.json` passport, an Open Agentic Web `agent-manifest.json` and `.network.json` graph, `links.json` bindings, and `mcp.json` tool schemas. Checking each file alone misses cross-file contradictions. A manifest can declare `peer_policy.mode: "closed"` while a network tool silently contacts an unlisted origin through `links.json`, or `agentfacts.json` can advertise `oauth2` while `mcp.json` leaves authentication disabled. We built AgentFacts & OAW Trust Verifier to catch those cross-spec bugs deterministically before deployment.
+Open Agentic Web MVP 0.3 documents two hard browser trust gaps: consent cards preview only the opening 140 characters while peers receive the entire prompt, and indirect prompt injection inside a peer `read` response can trigger unconfirmed local `write` actions. Visitors also risk burning their own BYOK key balance across unbounded multi-hop peer graphs. Existing ecosystem checkers stop at warning scores. We built AgentFacts & OAW Red-Team Surgeon to reproduce those browser-boundary failures at `$0` cost, protect visitor BYOK budgets, and generate drop-in hardened patches in one click.
 
 ## What It Does
-1. Five-layer cross-spec audit validates `agentfacts.json` (NANDA Draft-07 schema), `agent-manifest.json`, resolved `.network.json` graphs, `links.json`, and `mcp.json` together across 30+ deterministic rules.
-2. Cross-artifact drift and safety checks flag shadow egress to unlisted origins, denied peer calls, dangling symbolic links, delegation cycles, `sly_data` wildcards, hardcoded credentials, and prompt-injection instruction lures.
-3. An interactive browser workbench renders an SVG topology of internal agents alongside approved vs. blocked external origins with zero API keys required.
-4. Web Crypto ECDSA P-256 and Python HMAC-SHA256 signing verifies bundle digests locally, detects 1-field tampering immediately, and compiles static `registry-directory.json` catalogs.
-5. A self-hosted Open Agentic Web site publishes `agent-manifest.json`, `agentfacts_verifier.network.json`, `site-actions.js`, `bridge/action-bridge.html`, and an optional BYOK concierge chat.
+1. Boots the official Apache-2.0 `nsdeploy` browser runtime (`docs/runtime/`) with `site-actions.js` and `nsdeploy-actions-v1` `MessageChannel` bridging (`docs/bridge/action-bridge.html`), passing `check_partner.mjs` with zero errors.
+2. Audits `agentfacts.json`, `agent-manifest.json`, `.network.json`, `links.json`, and `mcp.json` together across 5 validation layers, strictly rejecting misplaced `website_*` strings (`OAW021`), shadow egress (`DRIFT004`), cycles (`OAW018`), and `sly_data` wildcards (`DRIFT006`).
+3. Simulates 140-char consent-card smuggling (`REDTEAM001`) and indirect `read -> write` confused-deputy attacks (`REDTEAM002`) side-by-side with zero API key required.
+4. Models worst-case visitor BYOK amplification (`max_steps * (1 + hops * fanout)`) and trips configurable `max_hops`, `max_prompt_chars`, and `max_est_usd` circuit breakers.
+5. Generates ready-to-commit `bridge-actions.hardened.js`, `agent-manifest.hardened.json`, and `network.hardened.json` patches plus Web Crypto `ECDSA P-256` signed registry cards.
 
 ## How We Built It
-- **Zero-Dependency Python Core (`src/agentfacts_verifier/`)**: Built pure Python 3.12 stdlib validators (`nanda.py`, `oaw.py`, `mcp.py`, `drift.py`), a canonical JSON SHA-256 + HMAC registry compiler (`registry.py`), and a CLI (`audit`, `validate-nanda`, `validate-oaw`, `compile-registry`, `verify-registry`, `scaffold`, `serve`).
-- **Parity ES Module Browser Engine (`docs/verifier-core.js`)**: Implemented matching client-side validation, canonical JSON serialization, and Web Crypto API (`SHA-256` + `ECDSA P-256`) signing so visitors can audit remote CORS-enabled Open Agentic Web sites without sending keys or payloads to a server.
-- **Self-Hosted Open Agentic Web Bundle (`docs/`)**: Published `agentfacts.json`, `agent-manifest.json`, `agentfacts_verifier.network.json`, `links.json`, `mcp.json`, `.well-known/agent-card.json`, and `bridge/action-bridge.html` on GitHub Pages.
+- Pure Python 3.12 stdlib CLI and audit/hardening library (`src/agentfacts_verifier/`: `nanda.py`, `oaw.py`, `mcp.py`, `drift.py`, `registry.py`, `hardening.py`).
+- Parity ES module browser workbench (`docs/verifier-core.js`, `docs/asymmetric-engines.js`) paired with the vendored Apache-2.0 `nsdeploy` runtime (`docs/runtime/`).
+- Automated `pytest` suite (`23` unit tests) plus Node.js parity verification against official `validation.gen.mjs` and `check_partner.mjs`.
 
 ## Challenges We Ran Into
-Keeping canonical JSON hashing identical between Python (`json.dumps(..., sort_keys=True, separators=(",", ":"))`) and browser JavaScript (`canonicalJsonString`) required recursive key sorting so static `registry-directory.json` files compiled in Python verify byte-for-byte in Web Crypto. We added a cross-runtime parity check in Node.js alongside our `pytest` suite.
+Enforcing `nsdeploy` `actions.js` schema strictness (`Object schema requires properties` and `additionalProperties: false`) required restructuring complex object tool inputs into validated JSON string parameters, and removing our earlier `website_*` whitelist uncovered how easy it is for static checkers to diverge from `validation.gen.mjs`.
 
 ## Accomplishments That We Are Proud Of
-- Exact parity between the Python CLI and browser ES module engine (both score the live `docs/` site `100/100` Grade `A` and catch all `15` findings on the intentionally flawed `examples/drifted_bundle`).
-- Zero paid cloud dependencies, zero external runtime packages, and full MIT-licensed reusability.
-- Passes `18` automated `pytest` unit tests and live static site self-auditing.
+- Verified `exit=0` on Cognizant's official `check_partner.mjs` and zero errors on `validation.gen.mjs`.
+- Exact Python CLI + browser JS parity (`100/100 Grade A` on live `docs/`, `0/100 Grade F` on `examples/drifted_bundle`), `23/23` `pytest` passes.
+- Actionable output: instead of another passive linter, builders get copyable hardened code patches and visitors get a BYOK circuit breaker.
 
 ## What Is Next
-- Automated GitHub Action workflow template that runs `agentfacts-verifier audit` on pull requests before deploying Open Agentic Web sites.
-- Extended Neuro SAN HOCON parser support for pre-resolved `.hocon` source bundles.
+- Automated GitHub Action workflow running `agentfacts-verifier audit` and `harden --check` on pull requests.
+- Live cross-origin partner probing via headless `MessageChannel` bridge handshakes.
 
 ## Built With
 - Python 3.12 (Standard Library)
 - JavaScript (ES Modules) & Web Crypto API (ECDSA P-256, SHA-256)
-- HTML5 / CSS3 / SVG
+- Cognizant `nsdeploy` Browser Runtime (Apache-2.0)
 - MIT Media Lab NANDA AgentFacts Schema
 - Cognizant Open Agentic Web MVP Profile 0.3
 - Model Context Protocol (MCP)
 
 ## 90-Second Demo Script (For YouTube Recording Under 2 Minutes)
-1. **0:00–0:20 (Problem)**: Open `https://lazy-idler.github.io/agentfacts-verifier/`. Explain that single-file validators miss cross-file contradictions like shadow egress and auth drift.
-2. **0:20–0:45 (Drifted Demo Catch)**: Click `Drifted (Shadow Egress & Leak)`. Show the Trust Score drop to `0/100 (Grade F)`, point to red shadow-egress edges in the SVG topology, and highlight `DRIFT003`/`DRIFT004`/`DRIFT006`/`DRIFT008` in the remediation table.
-3. **0:45–1:10 (Conforming & Tamper Detection)**: Click `Self (Live Site)` to show `100/100 (Grade A)`. Click `Sign Bundle Card (ECDSA P-256)`, click `Verify Signature` (green), then click `Simulate 1-Byte Tamper` and `Verify Signature` (red tamper alert).
-4. **1:10–1:30 (CLI + Concierge)**: Show `agentfacts-verifier audit` terminal output and run a deterministic `Trust Concierge` query in the browser with zero API key.
+1. **0:00–0:20 (Problem + Live Runtime)**: Open `https://lazy-idler.github.io/agentfacts-verifier/`. Highlight the booted official `nsdeploy` runtime (`3 website actions connected`) and load `Drifted (Shadow Egress & Leak)` (`0/100 Grade F`, red SVG egress graph).
+2. **0:20–0:45 (Engine 1 — 140-Char Smuggling & Confused-Deputy)**: Show the 140-char consent preview vs. hidden malicious tail past char 140, plus the flight recorder blocking unconfirmed `read -> write` escalation.
+3. **0:45–1:05 (Engine 2 & 3 — BYOK Circuit-Breaker + Patch Surgeon)**: Click `Simulate Bloated 4-Hop Peer` to trip the BYOK wallet circuit breaker, then switch through the generated `bridge-actions.hardened.js` and `agent-manifest.hardened.json` patches.
+4. **1:05–1:25 (ECDSA Tamper + Official Parity)**: Click `Self (Live Site)` (`100/100 Grade A`), sign and simulate a 1-byte tamper in Web Crypto `ECDSA P-256`, and show `23 passed` `pytest` + `check_partner.mjs exit=0`.

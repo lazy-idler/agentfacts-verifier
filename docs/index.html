@@ -3,22 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AgentFacts &amp; OAW Trust Verifier — Cross-Spec Auditor &amp; Signed Registry</title>
+    <title>AgentFacts &amp; OAW Red-Team Surgeon — v2.0 Trust Verifier</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
     <header class="topbar">
       <div class="brand">
-        <span class="badge">MVP 0.3 + MIT NANDA + MCP</span>
-        <h1>AgentFacts &amp; OAW Trust Verifier</h1>
+        <span class="badge">OAW MVP 0.3 · MIT NANDA · MCP · v2.0</span>
+        <h1>AgentFacts &amp; OAW Red-Team Surgeon</h1>
         <p class="subtitle">
-          Zero-key client-side cross-spec auditor, shadow-egress detector, and ECDSA P-256 signed static registry builder.
+          Official nsdeploy runtime + 140-char consent-smuggling sandbox, BYOK wallet circuit-breaker, and 1-click auto-hardening patch generator.
         </p>
       </div>
       <div class="top-links">
         <a href="./agentfacts.json" target="_blank" rel="noopener">agentfacts.json</a>
         <a href="./agent-manifest.json" target="_blank" rel="noopener">agent-manifest.json</a>
         <a href="./agentfacts_verifier.network.json" target="_blank" rel="noopener">.network.json</a>
+        <a href="./bridge/action-bridge.html" target="_blank" rel="noopener">action-bridge</a>
         <a href="./.well-known/agent-card.json" target="_blank" rel="noopener">agent-card.json</a>
       </div>
     </header>
@@ -83,6 +84,92 @@
         </div>
       </section>
 
+      <!-- ASYMMETRIC ENGINE 1 & 2 -->
+      <section class="grid-two">
+        <div class="card" id="engine-redteam">
+          <div class="section-head">
+            <h2>Engine 1: 140-Char Smuggling &amp; Confused-Deputy Sandbox</h2>
+            <span class="badge-mini">ZERO-KEY $0</span>
+          </div>
+          <p class="muted">
+            Reproduces MVP 0.3 consent-card truncation (140-char preview vs full peer prompt) and indirect <code>read -&gt; write</code> injection.
+          </p>
+          <label class="field-label" for="smuggle-input">Adversarial Peer Payload (Edit or Run Simulation):</label>
+          <textarea id="smuggle-input" class="compact-textarea" spellcheck="false"></textarea>
+          <div class="btn-row" style="margin:0.5rem 0;">
+            <button id="btn-run-redteam" class="btn btn-danger-outline">Run Confused-Deputy Red-Team</button>
+            <button id="btn-reset-redteam" class="btn btn-secondary">Reset Attack Payload</button>
+          </div>
+          <div class="split-preview">
+            <div class="preview-box ok-box">
+              <div class="preview-title">Visitor Consent Preview (Chars 1..140)</div>
+              <pre id="preview-140" class="code-box tiny-box"></pre>
+            </div>
+            <div class="preview-box bad-box">
+              <div class="preview-title">Hidden Tail Dispatched Past 140 Chars</div>
+              <pre id="preview-tail" class="code-box tiny-box"></pre>
+            </div>
+          </div>
+          <div id="deputy-status" class="status-banner">Ready.</div>
+          <pre id="deputy-trace" class="code-box small-box"></pre>
+        </div>
+
+        <div class="card" id="engine-breaker">
+          <div class="section-head">
+            <h2>Engine 2: Visitor BYOK Wallet Circuit-Breaker</h2>
+            <span class="badge-mini">OTARI / BYOK GUARD</span>
+          </div>
+          <p class="muted">
+            Models worst-case token amplification (<code>max_steps &times; (1 + hops &times; fanout)</code>) before your BYOK key burns funds.
+          </p>
+          <div class="breaker-inputs">
+            <div>
+              <label class="field-label" for="brk-hops">Sim Peer Hops</label>
+              <input id="brk-hops" type="number" min="0" max="10" value="1" />
+            </div>
+            <div>
+              <label class="field-label" for="brk-max-hops">Max Hops</label>
+              <input id="brk-max-hops" type="number" min="1" max="10" value="2" />
+            </div>
+            <div>
+              <label class="field-label" for="brk-max-chars">Max Prompt Chars</label>
+              <input id="brk-max-chars" type="number" min="500" max="100000" step="500" value="8000" />
+            </div>
+            <div>
+              <label class="field-label" for="brk-max-usd">Max USD ($)</label>
+              <input id="brk-max-usd" type="number" min="0.01" max="10" step="0.01" value="0.15" />
+            </div>
+          </div>
+          <div class="btn-row" style="margin:0.55rem 0;">
+            <button id="btn-eval-breaker" class="btn btn-primary">Evaluate BYOK Budget</button>
+            <button id="btn-sim-bloat" class="btn btn-danger-outline">Simulate Bloated 4-Hop Peer</button>
+          </div>
+          <div id="breaker-status" class="status-banner">ARMED_OK</div>
+          <pre id="breaker-metrics" class="code-box small-box"></pre>
+        </div>
+      </section>
+
+      <!-- ASYMMETRIC ENGINE 3: PATCH SURGEON -->
+      <section class="card" id="engine-surgeon">
+        <div class="section-head">
+          <h2>Engine 3: 1-Click Auto-Hardening Patch Surgeon</h2>
+          <div class="btn-row">
+            <button id="btn-gen-patches" class="btn btn-primary">Generate Hardened Patches</button>
+            <button id="btn-copy-patch" class="btn btn-secondary">Copy Active Patch</button>
+            <button id="btn-download-patch" class="btn btn-secondary">Download Patch File</button>
+          </div>
+        </div>
+        <p class="muted">
+          Upgrades unguarded <code>write</code> actions to <code>irreversible</code> HITL gates, removes hardcoded <code>website_*</code> tools, strips wildcard <code>sly_data</code>, and enforces closed HTTPS peer policies.
+        </p>
+        <div class="tabs" id="patch-tabs">
+          <button class="tab active" data-patch="bridge">bridge-actions.hardened.js</button>
+          <button class="tab" data-patch="manifest">agent-manifest.hardened.json</button>
+          <button class="tab" data-patch="network">network.hardened.json</button>
+        </div>
+        <pre id="patch-output" class="code-box patch-box"></pre>
+      </section>
+
       <section class="card">
         <div class="section-head">
           <h2>Audit Findings &amp; Remediation</h2>
@@ -108,7 +195,7 @@
         <div class="card">
           <h2>Web Crypto ECDSA P-256 Registry Signer</h2>
           <p class="muted">
-            Sign the audited bundle summary locally with an ephemeral ECDSA P-256 key, verify integrity, or inject a 1-byte tamper to prove detection.
+            Sign the audited bundle summary locally with ECDSA P-256, verify integrity, or inject a 1-byte tamper to prove detection.
           </p>
           <div class="btn-row">
             <button id="btn-sign-card" class="btn btn-primary">Sign Bundle Card (ECDSA P-256)</button>
@@ -120,26 +207,20 @@
         </div>
 
         <div class="card">
-          <h2>Trust Concierge Agent (Deterministic + Optional BYOK)</h2>
-          <p class="muted">
-            Queries run locally via <code>site-actions.js</code> with zero key, or optionally through your own OpenAI-compatible router (BYOK stays in browser memory only).
-          </p>
-          <div class="byok-row">
-            <input id="byok-url" type="url" value="https://api.otari.ai/api/v1" aria-label="BYOK router URL" />
-            <input id="byok-model" type="text" value="alibaba/qwen3.8-flash" aria-label="BYOK model" />
-            <input id="byok-key" type="password" placeholder="Optional BYOK API Key (optional)" aria-label="Optional BYOK API Key" />
-          </div>
-          <div id="chat-log" class="chat-log"></div>
+          <h2>Official nsdeploy Browser Runtime &amp; Zero-Key Concierge</h2>
+          <div id="runtime-status" class="status-banner">Booting official Apache-2.0 nsdeploy runtime...</div>
+          <div id="ns-agent-app" class="ns-runtime-host"></div>
+          <div id="chat-log" class="chat-log" style="margin-top:0.6rem;"></div>
           <form id="chat-form" class="chat-form">
-            <input id="chat-input" type="text" placeholder="Ask: Audit active bundle or explain shadow egress..." />
-            <button type="submit" class="btn btn-primary">Ask Concierge</button>
+            <input id="chat-input" type="text" placeholder="Ask Zero-Key Concierge: Audit active bundle or explain drift..." />
+            <button type="submit" class="btn btn-primary">Run Deterministic Concierge</button>
           </form>
         </div>
       </section>
     </main>
 
     <footer class="footer">
-      <span>MIT Licensed · Open Agentic Web MVP 0.3 + MIT NANDA AgentFacts + MCP · Built by lazy-idler</span>
+      <span>MIT Licensed (Runtime Apache-2.0 via cognizant-ai-labs/agentic-web) · Built by lazy-idler</span>
     </footer>
 
     <script type="module" src="./app.js"></script>

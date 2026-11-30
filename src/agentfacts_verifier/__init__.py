@@ -13,6 +13,12 @@ from .registry import (
     compile_registry,
     verify_registry,
 )
+from .hardening import (
+    analyze_byok_circuit_breaker,
+    analyze_consent_smuggling,
+    generate_hardening_patches,
+    simulate_confused_deputy,
+)
 
 __all__ = [
     "AuditReport",
@@ -31,5 +37,9 @@ __all__ = [
     "verify_payload_hmac",
     "compile_registry",
     "verify_registry",
+    "analyze_consent_smuggling",
+    "simulate_confused_deputy",
+    "analyze_byok_circuit_breaker",
+    "generate_hardening_patches",
 ]
-__version__ = "0.1.0"
+__version__ = "0.2.0"

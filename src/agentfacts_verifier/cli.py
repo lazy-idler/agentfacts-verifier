@@ -11,6 +11,12 @@ import sys
 from typing import Sequence
 
 from .drift import audit_bundle_dir
+from .hardening import (
+    analyze_byok_circuit_breaker,
+    analyze_consent_smuggling,
+    generate_hardening_patches,
+    simulate_confused_deputy,
+)
 from .models import compute_score_and_grade
 from .nanda import validate_agentfacts
 from .oaw import validate_oaw_manifest, validate_oaw_network
@@ -152,6 +158,42 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_harden(args: argparse.Namespace) -> int:
+    root = Path(args.bundle_dir)
+    manifest = json.loads((root / "agent-manifest.json").read_text(encoding="utf-8")) if (root / "agent-manifest.json").is_file() else {}
+    net_files = sorted(root.glob("*.network.json"))
+    network = json.loads(net_files[0].read_text(encoding="utf-8")) if net_files else {}
+    patches = generate_hardening_patches(manifest, network)
+    if args.out_dir:
+        out = Path(args.out_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "agent-manifest.hardened.json").write_text(
+            json.dumps(patches["agent_manifest_hardened"], indent=2) + "\n", encoding="utf-8"
+        )
+        (out / "network.hardened.json").write_text(
+            json.dumps(patches["network_hardened"], indent=2) + "\n", encoding="utf-8"
+        )
+        (out / "bridge-actions.hardened.js").write_text(
+            patches["bridge_actions_hardened_js"], encoding="utf-8"
+        )
+        print(f"Wrote 3 hardened patch files to {out}")
+    else:
+        print(json.dumps(patches, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _cmd_redteam(args: argparse.Namespace) -> int:
+    smuggle = analyze_consent_smuggling(args.payload)
+    deputy = simulate_confused_deputy(args.payload)
+    root = Path(args.bundle_dir) if args.bundle_dir else None
+    manifest = json.loads((root / "agent-manifest.json").read_text(encoding="utf-8")) if root and (root / "agent-manifest.json").is_file() else {}
+    net_files = sorted(root.glob("*.network.json")) if root else []
+    network = json.loads(net_files[0].read_text(encoding="utf-8")) if net_files else {}
+    breaker = analyze_byok_circuit_breaker(manifest, network, peer_hops=args.peer_hops)
+    print(json.dumps({"smuggling": smuggle, "confused_deputy": deputy, "byok_breaker": breaker}, indent=2))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Construct top-level argument parser."""
     parser = argparse.ArgumentParser(
@@ -199,6 +241,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_srv.add_argument("--dir", default="docs", help="Directory to serve (default: docs).")
     p_srv.add_argument("--port", type=int, default=8787, help="Port number (default: 8787).")
     p_srv.set_defaults(func=_cmd_serve)
+
+    p_harden = sub.add_parser("harden", help="Generate drop-in hardened manifest, network, and bridge-actions.js patches.")
+    p_harden.add_argument("bundle_dir", help="Path to bundle directory.")
+    p_harden.add_argument("--out-dir", help="Optional directory to write hardened patch files.")
+    p_harden.set_defaults(func=_cmd_harden)
+
+    p_rt = sub.add_parser("redteam", help="Run 140-char smuggling, confused-deputy, and BYOK circuit-breaker simulation.")
+    p_rt.add_argument("--payload", required=True, help="Adversarial peer payload string to simulate.")
+    p_rt.add_argument("--bundle-dir", help="Optional bundle directory for BYOK circuit-breaker modeling.")
+    p_rt.add_argument("--peer-hops", type=int, default=2, help="Simulated peer hop depth.")
+    p_rt.set_defaults(func=_cmd_redteam)
 
     return parser
 

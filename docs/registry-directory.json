@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "issuer": "lazy-idler/agentfacts-verifier",
-  "generated_at": "2026-11-29T07:25:50Z",
+  "generated_at": "2026-11-30T10:06:18Z",
   "count": 2,
   "entries": [
     {
@@ -21,13 +21,13 @@
       "digests": {
         "agentfacts.json": "sha256-7848e540968153eef341f252624731ad7ee928666a3a8cd337291eea0cf39a8f",
         "agent-manifest.json": "sha256-31138c4a45c0729bd4ee0492d5072761180e7bce17ffb954663919261ad1bb31",
-        "network.json": "sha256-0feedc39f24b2f377f133cfd749fd6b6d05d7a7eaeb0182b47b6cf4cc30ce1a8",
+        "network.json": "sha256-357320a6076d8bef8aba32be76f0acdaef9b52b346ee1a0139f21183e09f0225",
         "links.json": "sha256-eea1781a2d50a7cc2c6aab61bf40b71bfbb7fd3285f2355ab4ed37d0b1fb27a9",
-        "mcp.json": "sha256-07d88cc7b2885d679751e3b75784da87036a27b3a23ac9ecded87c539b317f44"
+        "mcp.json": "sha256-9196e7104f9e4bb921f06094dcfe25b3dbd000c1b6b76e30ee380b48eefecf80"
       },
       "integrity": {
         "algorithm": "sha256-canonical-json",
-        "digest": "sha256-68fad58e3baa7c0fc0da4503ca26f8dcabe331b93797a8fd17530d0888475175"
+        "digest": "sha256-05cad6e6954e158e16a41f685bc82fde7b2c2b5be29204f1b627b55762904597"
       }
     },
     {
@@ -59,6 +59,6 @@
   ],
   "registry_integrity": {
     "algorithm": "sha256-canonical-json",
-    "digest": "sha256-2487f919802391b5fafb0b6e0573d90db6201fafe13abb6627a05374ed3ae131"
+    "digest": "sha256-4de5565fb4029d1adecd985c185204533a2a45aa01d13fa67650201c81cd71fb"
   }
 }

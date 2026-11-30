@@ -1,5 +1,5 @@
 {
-  "endpoint": "https://lazy-idler.github.io/agentfacts-verifier/mcp.json",
+  "endpoint": "https://lazy-idler.github.io/agentfacts-verifier/mcp",
   "authentication": {
     "required": false
   },

@@ -441,6 +441,18 @@ export function validateOawNetwork(doc, expectedFrontMan = null) {
       });
     }
     edges[name] = Array.isArray(a.tools) ? a.tools.filter((x) => typeof x === "string") : [];
+    (a.tools || []).forEach((ref) => {
+      if (typeof ref === "string" && ref.startsWith("website_")) {
+        findings.push({
+          rule_id: "OAW021",
+          layer: "oaw",
+          severity: "critical",
+          path: `$.tools[${i}].tools`,
+          message: `Agent '${name}' lists runtime-injected tool '${ref}' in tools[]; official validation.gen.mjs rejects website_* in network tools[].`,
+          remediation: `Remove '${ref}' from tools[] and declare '${ref.slice(8)}' in agent-manifest.json actions.agentTools.`,
+        });
+      }
+    });
   });
 
   if (expectedFrontMan && !seen.has(expectedFrontMan)) {
@@ -637,8 +649,10 @@ export async function auditBundle(bundle) {
       (a.tools || []).forEach((ref) => {
         if (typeof ref === "string") {
           if (isValidUri(ref, true)) urlRefs.push(ref);
-          else if (!internalNames.has(ref) && !ref.startsWith("website_")) {
-            if (!(ref in linkBindings)) {
+          else if (!internalNames.has(ref)) {
+            if (ref.startsWith("website_")) {
+              // Handled as OAW021 in validateOawNetwork
+            } else if (!(ref in linkBindings)) {
               findings.push({
                 rule_id: "DRIFT002",
                 layer: "drift",
